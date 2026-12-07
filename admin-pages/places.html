@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Yerlər — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html" aria-current="page">Yerlər</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>Yerlər</h1>
+          </div>
+          <button id="add-place" class="btn btn-primary" type="button">Yeni yer</button>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <form id="search-form" class="row" style="flex: 1">
+              <input id="search-input" class="input" type="search" placeholder="Axtarış (ad, region, kateqoriya)" />
+              <button class="btn btn-ghost btn-sm" type="submit">Axtar</button>
+            </form>
+            <span id="places-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad</th>
+                  <th>Region</th>
+                  <th>Kateqoriya</th>
+                  <th>Qiymət</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="places-table"></tbody>
+            </table>
+          </div>
+          <nav id="pagination" class="pagination"></nav>
+        </div>
+      </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title">Yeni yer</h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
+        </div>
+        <form id="place-form" class="admin-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="p-title">Ad</label>
+              <input id="p-title" class="input" name="title" required minlength="2" maxlength="160" />
+            </div>
+            <div class="field">
+              <label for="p-region">Region</label>
+              <input id="p-region" class="input" name="region" required minlength="2" maxlength="100" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="p-category">Kateqoriya</label>
+              <select id="p-category" class="select" name="category" required></select>
+            </div>
+            <div class="field">
+              <label for="p-price">Bilet qiyməti</label>
+              <input id="p-price" class="input" name="ticketPrice" type="number" min="0" step="0.01" />
+            </div>
+          </div>
+          <div class="field full">
+            <label for="p-description">Təsvir</label>
+            <textarea id="p-description" class="textarea" name="description" required minlength="10" maxlength="5000"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="p-address">Ünvan</label>
+              <input id="p-address" class="input" name="address" />
+            </div>
+            <div class="field">
+              <label for="p-lat">Enlik (lat)</label>
+              <input id="p-lat" class="input" name="lat" type="number" step="any" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="p-lng">Uzunluq (lng)</label>
+            <input id="p-lng" class="input" name="lng" type="number" step="any" />
+          </div>
+          <div class="field">
+            <label for="p-active">Status</label>
+            <select id="p-active" class="select" name="isActive">
+              <option value="true">Aktiv</option>
+              <option value="false">Deaktiv</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="p-images">Şəkillər (max 5, 3MB)</label>
+            <input id="p-images" class="input" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+            <div id="image-preview" class="gallery" style="margin-top: 0.5rem"></div>
+          </div>
+          <p id="modal-error" class="form-error" hidden></p>
+          <div class="row" style="justify-content: flex-end">
+            <button id="modal-cancel" class="btn btn-ghost" type="button">Ləğv et</button>
+            <button class="btn btn-primary" type="submit">Yadda saxla</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-places.js"></script>
+  </body>
+</html>

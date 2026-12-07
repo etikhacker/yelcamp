@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Qəbz — YellCamp</title>
+    <meta name="description" content="YellCamp ödəniş qəbzi." />
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+      .receipt {
+        max-width: 480px;
+        margin: 2rem auto;
+        padding: 2rem;
+        background: #fff;
+        border: 1px solid #e3ddd1;
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(29, 42, 36, 0.08);
+      }
+      .receipt h1 { font-size: 1.6rem; }
+      .receipt-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px dashed #e3ddd1; }
+      .receipt-row:last-child { border-bottom: 0; }
+      .receipt-label { color: #5e6d65; font-size: 0.9rem; }
+      .receipt-value { font-weight: 600; text-align: right; }
+      @media print {
+        header, footer, .notice, .no-print { display: none !important; }
+        body { background: #fff; }
+        .receipt { box-shadow: none; border: 0; margin: 0; }
+        main { padding: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <section class="section">
+        <div class="container">
+          <div class="notice notice-test no-print" role="status">
+            Bu, test rejimidir, real ödəniş aparılmır.
+          </div>
+
+          <div id="receipt" class="receipt" aria-live="polite">
+            <div class="skeleton" style="min-height: 12rem"></div>
+          </div>
+
+          <div class="text-center no-print" style="margin-top: 1rem">
+            <button id="print-btn" class="btn btn-primary" type="button">Çap et</button>
+            <a class="btn btn-ghost" href="/pages/account.html" style="margin-left: 0.5rem">Hesabıma qayıt</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/receipt.js"></script>
+  </body>
+</html>

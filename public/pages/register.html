@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Qeydiyyat — YellCamp</title>
+    <meta name="description" content="YellCamp hesabı yaradın və səyahətlərinizi planlaşdırın." />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="auth-wrap">
+      <div class="auth-card">
+        <h1>Hesab yarat</h1>
+        <p class="hint">Pulsuz qeydiyyatdan keçin və seçilmiş məkanlarınızı yadda saxlayın.</p>
+
+        <form id="register-form" class="form" novalidate>
+          <div class="field">
+            <label for="name">Ad və soyad</label>
+            <input id="name" class="input" type="text" name="name" autocomplete="name" required minlength="2" />
+          </div>
+          <div class="field">
+            <label for="email">E-poçt</label>
+            <input id="email" class="input" type="email" name="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="password">Şifrə</label>
+            <input
+              id="password"
+              class="input"
+              type="password"
+              name="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+            />
+            <span class="hint">Ən azı 8 simvol.</span>
+          </div>
+          <p id="form-error" class="form-error" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit">Qeydiyyatdan keç</button>
+        </form>
+
+        <p class="auth-switch">
+          Hesabınız var? <a href="/pages/login.html">Daxil olun</a>
+        </p>
+      </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/auth-page.js"></script>
+  </body>
+</html>

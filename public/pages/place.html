@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Yer — YellCamp</title>
+    <meta name="description" content="Yer haqqında məlumat, xəritə, rəylər və rezervasiya." />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <script src="/vendor/leaflet/leaflet.js" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <div class="container section">
+        <p class="muted" style="margin-bottom: 1rem">
+          <a href="/pages/places.html">← Bütün yerlər</a>
+        </p>
+
+        <div id="place-detail" aria-live="polite">
+          <div class="skeleton" style="min-height: 22rem"></div>
+        </div>
+
+        <section id="reviews-section" class="section" hidden>
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Rəylər</span>
+              <h2>Rəylər və reytinq</h2>
+            </div>
+            <span id="average-rating" class="rating"></span>
+          </div>
+
+          <div id="review-form-wrap" hidden>
+            <form id="review-form" class="form card" style="padding: 1.5rem; margin-bottom: 1.5rem">
+              <div class="form-row">
+                <div class="field">
+                  <label for="reviewRating">Reytinq</label>
+                  <select id="reviewRating" class="select" name="rating" required>
+                    <option value="5">5 — Əla</option>
+                    <option value="4">4 — Yaxşı</option>
+                    <option value="3">3 — Orta</option>
+                    <option value="2">2 — Zəif</option>
+                    <option value="1">1 — Pis</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="reviewComment">Rəyiniz</label>
+                <textarea
+                  id="reviewComment"
+                  class="textarea"
+                  name="comment"
+                  required
+                  minlength="2"
+                  maxlength="1000"
+                ></textarea>
+              </div>
+              <p id="review-error" class="form-error" hidden></p>
+              <button class="btn btn-primary" type="submit">Rəy göndər</button>
+            </form>
+          </div>
+
+          <div id="reviews-list" class="stack"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/place.js"></script>
+  </body>
+</html>

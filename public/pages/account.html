@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Hesabım — YellCamp</title>
+    <meta name="description" content="Profil məlumatlarınız, sevimli yerləriniz, rezervasiyalarınız və rəyləriniz." />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <section class="page-head">
+        <div class="container">
+          <span class="eyebrow">Hesab</span>
+          <h1>Hesabım</h1>
+          <p>Profilinizi idarə edin, rezervasiyalarınızı və rəylərinizi izləyin.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="tabs" role="tablist" aria-label="Hesab bölmələri">
+            <button
+              class="tab"
+              id="tab-profile"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-profile"
+              data-tab="profile"
+            >
+              Profil
+            </button>
+            <button
+              class="tab"
+              id="tab-favorites"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-favorites"
+              data-tab="favorites"
+            >
+              Sevimlilər
+            </button>
+            <button
+              class="tab"
+              id="tab-bookings"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-bookings"
+              data-tab="bookings"
+            >
+              Rezervasiyalarım
+            </button>
+            <button
+              class="tab"
+              id="tab-reviews"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-reviews"
+              data-tab="reviews"
+            >
+              Rəylərim
+            </button>
+          </div>
+
+          <section
+            class="tab-panel"
+            id="panel-profile"
+            role="tabpanel"
+            aria-labelledby="tab-profile"
+            tabindex="0"
+          >
+            <div class="stack">
+              <form id="profile-form" class="card form" style="padding: 1.5rem" novalidate>
+                <div>
+                  <h2>Profil məlumatları</h2>
+                  <p class="hint" id="profile-meta"></p>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="profileName">Ad</label>
+                    <input
+                      id="profileName"
+                      class="input"
+                      name="name"
+                      autocomplete="name"
+                      minlength="2"
+                      maxlength="80"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="profileEmail">E-poçt</label>
+                    <input
+                      id="profileEmail"
+                      class="input"
+                      name="email"
+                      type="email"
+                      autocomplete="email"
+                      maxlength="160"
+                      required
+                    />
+                  </div>
+                </div>
+                <p id="profile-error" class="form-error" hidden></p>
+                <button class="btn btn-primary" type="submit">Yadda saxla</button>
+              </form>
+
+              <form id="password-form" class="card form" style="padding: 1.5rem" novalidate>
+                <div>
+                  <h2>Parolu dəyişdir</h2>
+                  <p class="hint">Yeni parol ən azı 8 simvol olmalıdır.</p>
+                </div>
+                <div class="field">
+                  <label for="currentPassword">Köhnə parol</label>
+                  <input
+                    id="currentPassword"
+                    class="input"
+                    name="currentPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="newPassword">Yeni parol</label>
+                    <input
+                      id="newPassword"
+                      class="input"
+                      name="newPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      minlength="8"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="confirmPassword">Yeni parolu təkrarla</label>
+                    <input
+                      id="confirmPassword"
+                      class="input"
+                      name="confirmPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      minlength="8"
+                      required
+                    />
+                  </div>
+                </div>
+                <p id="password-error" class="form-error" hidden></p>
+                <button class="btn btn-primary" type="submit">Parolu dəyiş</button>
+              </form>
+
+              <div class="card" style="padding: 1.5rem">
+                <h2>Hesabı silmə</h2>
+                <p class="muted">
+                  Hesabınız silindikdə rəyləriniz, sevimli yerləriniz və rezervasiyalarınız da
+                  birdəfəlik silinir. Bu əməliyyat geri qaytarıla bilməz.
+                </p>
+                <div class="row">
+                  <button id="delete-account" class="btn btn-danger" type="button">
+                    Hesabı sil
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section
+            class="tab-panel"
+            id="panel-favorites"
+            role="tabpanel"
+            aria-labelledby="tab-favorites"
+            tabindex="0"
+            hidden
+          >
+            <div id="favorites-list" class="grid grid-3" aria-live="polite"></div>
+          </section>
+
+          <section
+            class="tab-panel"
+            id="panel-bookings"
+            role="tabpanel"
+            aria-labelledby="tab-bookings"
+            tabindex="0"
+            hidden
+          >
+            <div id="bookings-list" class="stack" aria-live="polite"></div>
+          </section>
+
+          <section
+            class="tab-panel"
+            id="panel-reviews"
+            role="tabpanel"
+            aria-labelledby="tab-reviews"
+            tabindex="0"
+            hidden
+          >
+            <div id="reviews-list" class="stack" aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/account.js"></script>
+  </body>
+</html>

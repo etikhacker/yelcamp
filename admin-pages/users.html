@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>İstifadəçilər — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/users.html" aria-current="page">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>İstifadəçilər</h1>
+          </div>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <form id="search-form" class="row" style="flex: 1">
+              <input id="search-input" class="input" type="search" placeholder="Axtarış (ad, e-poçt)" />
+              <select id="role-filter" class="select">
+                <option value="">Hamısı</option>
+                <option value="customer">Müştəri</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" type="submit">Axtar</button>
+            </form>
+            <span id="users-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad</th>
+                  <th>E-poçt</th>
+                  <th>Rol</th>
+                  <th>Status</th>
+                  <th>Tarix</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="users-table"></tbody>
+            </table>
+          </div>
+          <nav id="pagination" class="pagination"></nav>
+        </div>
+      </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-users.js"></script>
+  </body>
+</html>

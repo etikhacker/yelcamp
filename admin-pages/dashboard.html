@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>İcmal — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html" aria-current="page">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>İcmal</h1>
+          </div>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div id="stats-grid" class="stats-grid" aria-live="polite"></div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Son rezervasiyalar</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>İstifadəçi</th>
+                  <th>Yer</th>
+                  <th>Tarix</th>
+                  <th>Məbləğ</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recent-bookings">
+                <tr><td colspan="5" class="muted">Yüklənir…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-dashboard.js"></script>
+  </body>
+</html>

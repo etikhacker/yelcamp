@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Rezervasiya — YellCamp</title>
+    <meta name="description" content="YellCamp rezervasiyası." />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main>
+      <section class="page-head">
+        <div class="container">
+          <span class="eyebrow">Rezervasiya</span>
+          <h1>Rezervasiya et</h1>
+          <p class="muted">Test rejimi: bu rezervasiya yalnız simulyasiya məqsədilə yaradılır.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="notice notice-test" role="status">
+            Bu, test rejimidir, real ödəniş aparılmır.
+          </div>
+
+          <div id="booking-summary" class="card" style="padding: 1.5rem; margin-top: 1rem"></div>
+
+          <form id="booking-form" class="form card" style="padding: 1.5rem; margin-top: 1rem" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="visitDate">Ziyarət tarixi</label>
+                <input id="visitDate" class="input" type="date" name="visitDate" required />
+              </div>
+              <div class="field">
+                <label for="peopleCount">Qonaq sayı</label>
+                <input
+                  id="peopleCount"
+                  class="input"
+                  type="number"
+                  name="peopleCount"
+                  min="1"
+                  max="20"
+                  value="1"
+                  required
+                />
+              </div>
+            </div>
+
+            <p class="muted">
+              Təxmini məbləğ: <strong id="live-total">—</strong>
+            </p>
+
+            <p id="booking-error" class="form-error" hidden></p>
+            <button class="btn btn-primary btn-block" type="submit">Rezervasiyanı təsdiqlə</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/booking.js"></script>
+  </body>
+</html>
