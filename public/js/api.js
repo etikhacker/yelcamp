@@ -76,6 +76,9 @@ export const api = {
   put(path, body, options = {}) {
     return request(path, { ...options, method: "PUT", body });
   },
+  patch(path, body, options = {}) {
+    return request(path, { ...options, method: "PATCH", body });
+  },
   delete(path, options = {}) {
     return request(path, { ...options, method: "DELETE" });
   },

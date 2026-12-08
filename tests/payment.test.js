@@ -1,6 +1,8 @@
 const request = require("supertest");
 const User = require("../server/models/User");
 const Place = require("../server/models/Place");
+const Category = require("../server/models/Category");
+const Region = require("../server/models/Region");
 const Booking = require("../server/models/Booking");
 const { connectTestDb, disconnectTestDb, getApp, csrfHeaders } = require("./helpers");
 
@@ -22,13 +24,17 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Place.deleteMany({});
   await Booking.deleteMany({});
+  await Category.deleteMany({});
+  await Region.deleteMany({});
 
   const creator = await User.create({ name: "Creator", email: "creator@example.com", passwordHash: "x", role: "admin" });
+  const category = await Category.create({ name: "Şəhər", slug: "seher" });
+  const region = await Region.create({ name: "Bakı", slug: "baki" });
   place = await Place.create({
     title: "Test Yer",
     slug: "test-yer",
-    region: "Bakı",
-    category: "şəhər",
+    region: region._id,
+    category: category._id,
     description: "Test təsvir mətni kifayət qədər uzun.",
     ticketPrice: 10,
     isActive: true,

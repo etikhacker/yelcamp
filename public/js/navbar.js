@@ -1,5 +1,25 @@
 import { getCurrentUser, logout } from "./auth.js";
+import { api } from "./api.js";
 import { el } from "./ui.js";
+
+// Adds the unread-message counter next to the admin link.
+async function attachUnreadBadge(link) {
+  try {
+    const counts = await api.get("/admin/messages/counts");
+    const unread = Number(counts && counts.unread) || 0;
+    if (unread > 0 && link.isConnected) {
+      link.appendChild(
+        el("span", {
+          class: "nav-badge",
+          text: String(unread),
+          title: `${unread} oxunmamış mesaj`,
+        })
+      );
+    }
+  } catch (error) {
+    // The badge is optional; the admin panel still works without it.
+  }
+}
 
 function navLink(href, label, activePath) {
   const isActive = activePath === href;
@@ -19,6 +39,7 @@ function renderHeader(user, activePath) {
   const links = [
     navLink("/index.html", "Ana səhifə", activePath),
     navLink("/pages/places.html", "Yerlər", activePath),
+    navLink("/pages/tours.html", "Tur paketləri", activePath),
   ];
 
   const actions = [];
@@ -31,7 +52,9 @@ function renderHeader(user, activePath) {
   } else {
     links.push(navLink("/pages/account.html", "Hesabım", activePath));
     if (user.role === "admin") {
-      links.push(navLink("/admin", "Admin panel", activePath));
+      const adminLink = navLink("/admin", "Admin panel", activePath);
+      links.push(adminLink);
+      attachUnreadBadge(adminLink);
     }
     actions.push(
       el("button", {
@@ -105,10 +128,19 @@ function renderFooter() {
           ]),
         ]),
         el("div", {}, [
+          el("h3", { text: "Məlumat" }),
+          el("ul", {}, [
+            el("li", {}, [el("a", { href: "/pages/about.html", text: "Haqqımızda" })]),
+            el("li", {}, [el("a", { href: "/pages/faq.html", text: "Tez-tez verilən suallar" })]),
+            el("li", {}, [el("a", { href: "/pages/contact.html", text: "Əlaqə" })]),
+          ]),
+        ]),
+        el("div", {}, [
           el("h3", { text: "Əlaqə" }),
           el("ul", {}, [
             el("li", {}, [el("a", { href: "mailto:info@yellcamp.az", text: "info@yellcamp.az" })]),
             el("li", {}, [el("span", { text: "Bakı, Azərbaycan" })]),
+            el("li", {}, [el("a", { href: "/pages/contact.html", text: "Mesaj göndər" })]),
           ]),
         ]),
       ]),

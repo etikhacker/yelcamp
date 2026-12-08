@@ -1,28 +1,82 @@
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 const bcrypt = require("bcrypt");
 const mongoose = require("mongoose");
 
 const { connectDatabase } = require("../config/db");
 const User = require("../models/User");
 const Place = require("../models/Place");
+const Category = require("../models/Category");
+const Region = require("../models/Region");
+const { slugify } = require("../utils/slugify");
 const Review = require("../models/Review");
 const Favorite = require("../models/Favorite");
 const Booking = require("../models/Booking");
+const Faq = require("../models/Faq");
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/yellcamp";
 const SALT_ROUNDS = 12;
 
-function placeImages(seed) {
-  return [
-    {
-      url: `https://picsum.photos/seed/${seed}-1/1200/800`,
-      filename: `${seed}-1.jpg`,
-    },
-    {
-      url: `https://picsum.photos/seed/${seed}-2/1200/800`,
-      filename: `${seed}-2.jpg`,
-    },
-  ];
+const categorySeeds = [
+  { key: "təbiət", name: "Təbiət", icon: "🌿" },
+  { key: "tarix", name: "Tarix", icon: "🏛️" },
+  { key: "dini", name: "Dini", icon: "🕌" },
+  { key: "şəhər", name: "Şəhər", icon: "🏙️" },
+  { key: "istirahət", name: "İstirahət", icon: "🏖️" },
+];
+
+const PUBLIC_IMAGES_DIR = path.join(__dirname, "..", "..", "public", "images", "places");
+const PLACEHOLDER_URL = "/images/placeholder.svg";
+
+function expectedImageFiles(place) {
+  const slug = slugify(place.title);
+  return [1, 2].map((index) => `${slug}-${index}.jpg`);
+}
+
+// Local images only. If a file is missing the seed warns and uses the
+// neutral placeholder; it never falls back to a random remote image.
+function placeImages(place) {
+  return expectedImageFiles(place).map((filename, index) => {
+    const exists = fs.existsSync(path.join(PUBLIC_IMAGES_DIR, filename));
+
+    if (!exists) {
+      console.warn(
+        `[seed] Şəkil tapılmadı: public/images/places/${filename} — "${place.title}" üçün placeholder.svg istifadə olunur.`
+      );
+    }
+
+    return {
+      url: exists ? `/images/places/${filename}` : PLACEHOLDER_URL,
+      filename: exists ? filename : "placeholder.svg",
+      alt: index === 0 ? `${place.title} — əsas şəkil` : `${place.title} — şəkil ${index + 1}`,
+    };
+  });
+}
+
+function printImageTable() {
+  const rows = places.map((place) => {
+    const slug = slugify(place.title);
+    const files = expectedImageFiles(place).map((filename) => ({
+      filename,
+      exists: fs.existsSync(path.join(PUBLIC_IMAGES_DIR, filename)),
+    }));
+    return { slug, files };
+  });
+
+  const allFilenames = rows.flatMap((row) => row.files.map((file) => file.filename));
+  const slugWidth = Math.max(4, ...rows.map((row) => row.slug.length)) + 2;
+  const cellWidth = Math.max(12, ...allFilenames.map((name) => name.length)) + 4;
+  const cell = (filename, exists) => `${exists ? "✓" : "✗"} ${filename}`.padEnd(cellWidth);
+
+  console.log("\nYer şəkilləri cədvəli — faylları public/images/places/ qovluğuna qoyun:");
+  console.log(`${ "SLUG".padEnd(slugWidth)}${"FAYL 1".padEnd(cellWidth)}FAYL 2`);
+  console.log("-".repeat(slugWidth + cellWidth * 2));
+  rows.forEach((row) => {
+    console.log(
+      `${row.slug.padEnd(slugWidth)}${row.files.map((file) => cell(file.filename, file.exists)).join("")}`
+    );
+  });
 }
 
 const places = [
@@ -267,6 +321,34 @@ const reviewSeeds = [
   { place: 16, customer: 0, rating: 4, comment: "Duz mağarasının havası həqiqətən fərqlidir." },
 ];
 
+const faqSeeds = [
+  {
+    question: "Rezervasiyanı necə edə bilərəm?",
+    answer:
+      "Yer və ya tur səhifəsində tarix və şəxs sayını seçib “Rezervasiya et” düyməsinə basın. Rezervasiya üçün hesabınıza daxil olmalısınız.",
+  },
+  {
+    question: "Ödəniş hansı üsullarla edilir?",
+    answer:
+      "Hazırda ödəniş platformanın daxili simulyatoru ilə həyata keçirilir. Ödəniş uğurlu olduqda təsdiq məktubu e-poçtunuza göndərilir.",
+  },
+  {
+    question: "Rezervasiyanı ləğv edə bilərəm?",
+    answer:
+      "Bəli. Tur başlamazdan ən azı 48 saat əvvəl ləğv etsəniz məbləğ tam qaytarılır. Daha gec ləğvlərdə şərtlər tur paketindən asılıdır.",
+  },
+  {
+    question: "Bilet qiymətinə nələr daxildir?",
+    answer:
+      "Yer səhifəsində göstərilən bilet qiyməti yalnız giriş haqqıdır. Tur paketlərində nəyin daxil olduğu paketin öz səhifəsində ayrıca qeyd olunur.",
+  },
+  {
+    question: "Uşaqlar üçün endirim var?",
+    answer:
+      "Bir çox məkanda 6 yaşa qədər uşaqlar üçün giriş pulsuzdur. Dəqiq məlumatı yerin səhifəsindəki təsvirdə və ya bizimlə əlaqə saxlayaraq öyrənə bilərsiniz.",
+  },
+];
+
 async function seed() {
   await connectDatabase(MONGO_URI);
 
@@ -283,8 +365,33 @@ async function seed() {
     Booking.deleteMany({}),
     Place.deleteMany({}),
     User.deleteMany({}),
+    Category.deleteMany({}),
+    Region.deleteMany({}),
+    Faq.deleteMany({}),
   ]);
   console.log("Köhnə seed datası silindi.");
+
+  const categoryMap = new Map();
+  for (let index = 0; index < categorySeeds.length; index += 1) {
+    const item = categorySeeds[index];
+    const doc = await Category.create({
+      name: item.name,
+      slug: slugify(item.name),
+      icon: item.icon,
+      order: index,
+    });
+    categoryMap.set(item.key, doc._id);
+  }
+  console.log(`Kateqoriyalar yaradıldı: ${categoryMap.size}`);
+
+  const regionNames = [...new Set(places.map((place) => place.region))];
+  const regionMap = new Map();
+  for (let index = 0; index < regionNames.length; index += 1) {
+    const name = regionNames[index];
+    const doc = await Region.create({ name, slug: slugify(name), order: index });
+    regionMap.set(name, doc._id);
+  }
+  console.log(`Regionlar yaradıldı: ${regionMap.size}`);
 
   const admin = await User.create({
     name: "YellCamp Admin",
@@ -315,9 +422,9 @@ async function seed() {
       await Place.create({
         title: place.title,
         description: place.description,
-        region: place.region,
-        category: place.category,
-        images: placeImages(place.seed),
+        region: regionMap.get(place.region),
+        category: categoryMap.get(place.category),
+        images: placeImages(place),
         location: place.location,
         address: place.address,
         ticketPrice: place.ticketPrice,
@@ -336,6 +443,13 @@ async function seed() {
     });
   }
   console.log(`Rəylər yaradıldı: ${reviewSeeds.length}`);
+
+  for (let index = 0; index < faqSeeds.length; index += 1) {
+    await Faq.create({ ...faqSeeds[index], order: index });
+  }
+  console.log(`Suallar yaradıldı: ${faqSeeds.length}`);
+
+  printImageTable();
 
   await mongoose.disconnect();
   console.log("Seed tamamlandı.");

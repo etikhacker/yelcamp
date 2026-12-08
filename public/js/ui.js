@@ -85,6 +85,42 @@ export function showLoader(active = true) {
   document.body.appendChild(loaderNode);
 }
 
+/**
+ * Returns a display name for a taxonomy reference. Accepts a populated
+ * object ({_id, name, slug}), a raw id string or a legacy plain name.
+ */
+export function taxonomyName(value) {
+  if (!value) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  return value.name || value.slug || "";
+}
+
+export const PLACEHOLDER_IMAGE = "/images/placeholder.svg";
+
+/** Returns the image URL or the neutral placeholder. */
+export function imageUrl(image) {
+  return image && image.url ? image.url : PLACEHOLDER_IMAGE;
+}
+
+/** Uses the image's own alt text, falling back to the place title. */
+export function imageAlt(image, fallback = "") {
+  return (image && image.alt) || fallback;
+}
+
+/** Swaps a broken image for the neutral placeholder (once). */
+export function handleImageError(event) {
+  const img = event.currentTarget || event.target;
+  if (!img || img.dataset.fallbackApplied === "true") {
+    return;
+  }
+  img.dataset.fallbackApplied = "true";
+  img.src = PLACEHOLDER_IMAGE;
+}
+
 export function formatPrice(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) {

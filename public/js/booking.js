@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import { requireLogin } from "./auth.js";
-import { el, formatPrice, showLoader, showToast } from "./ui.js";
+import { el, formatPrice, showLoader, showToast, taxonomyName } from "./ui.js";
 
 const params = new URLSearchParams(window.location.search);
 const placeParam = params.get("place");
@@ -48,7 +48,7 @@ async function load() {
     summaryNode.replaceChildren(
       el("div", {}, [
         el("h2", { text: place.title }),
-        el("p", { class: "muted", text: place.region }),
+        el("p", { class: "muted", text: taxonomyName(place.region) }),
         el("p", { class: "price", text: Number(place.ticketPrice) === 0 ? "Pulsuz" : formatPrice(place.ticketPrice) }),
       ])
     );

@@ -1,6 +1,17 @@
 import { api } from "./api.js";
 import { requireLogin } from "./auth.js";
-import { el, emptyState, formatDate, formatPrice, showLoader, showToast } from "./ui.js";
+import {
+  el,
+  emptyState,
+  formatDate,
+  formatPrice,
+  handleImageError,
+  imageAlt,
+  imageUrl,
+  showLoader,
+  showToast,
+  taxonomyName,
+} from "./ui.js";
 
 const profileCard = document.getElementById("profile-card");
 const favoritesList = document.getElementById("favorites-list");
@@ -22,17 +33,23 @@ function renderProfile(user) {
 
 function favoriteCard(favorite) {
   const place = favorite.place;
-  const image = place.images && place.images[0] ? place.images[0].url : null;
+  const image = place.images && place.images[0] ? place.images[0] : null;
   const href = `/pages/place.html?slug=${encodeURIComponent(place.slug)}`;
+  const regionName = taxonomyName(place.region);
 
   const card = el("article", { class: "card" }, [
     el("a", { href, "aria-label": place.title }, [
       el("div", { class: "card-media" }, [
-        image ? el("img", { src: image, alt: place.title, loading: "lazy" }) : null,
+        el("img", {
+          src: imageUrl(image),
+          alt: imageAlt(image, place.title),
+          loading: "lazy",
+          onerror: handleImageError,
+        }),
       ]),
     ]),
     el("div", { class: "card-body" }, [
-      el("div", { class: "card-meta" }, [el("span", { text: place.region })]),
+      regionName ? el("div", { class: "card-meta" }, [el("span", { text: regionName })]) : null,
       el("h3", { class: "card-title" }, [el("a", { href, text: place.title })]),
     ]),
     el("div", { class: "card-footer" }, [

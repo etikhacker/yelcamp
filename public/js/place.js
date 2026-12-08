@@ -1,14 +1,17 @@
 import { api } from "./api.js";
 import { getCurrentUser } from "./auth.js";
-import { el, emptyState, formatDate, formatPrice, showLoader, showToast } from "./ui.js";
-
-const CATEGORY_LABELS = {
-  təbiət: "Təbiət",
-  tarix: "Tarix",
-  dini: "Dini",
-  şəhər: "Şəhər",
-  istirahət: "İstirahət",
-};
+import {
+  el,
+  emptyState,
+  formatDate,
+  formatPrice,
+  handleImageError,
+  imageAlt,
+  imageUrl,
+  showLoader,
+  showToast,
+  taxonomyName,
+} from "./ui.js";
 
 const slug = new URLSearchParams(window.location.search).get("slug");
 const detail = document.getElementById("place-detail");
@@ -98,23 +101,35 @@ function initMap(place) {
 
 function renderGallery(place) {
   const images = (place.images || []).filter((image) => image && image.url);
+  const primary = images[0] || null;
   const main = el("img", {
-    src: images[0] ? images[0].url : "",
-    alt: place.title,
+    src: imageUrl(primary),
+    alt: imageAlt(primary, place.title),
+    loading: "lazy",
+    onerror: handleImageError,
   });
 
-  const wrapper = el("div", {}, [
-    el("div", { class: "detail-media" }, images.length ? [main] : [el("div", { class: "empty", text: "Şəkil yoxdur" })]),
-  ]);
+  const wrapper = el("div", {}, [el("div", { class: "detail-media" }, [main])]);
 
   if (images.length > 1) {
     const thumbs = el("div", { class: "gallery" });
     images.forEach((image, index) => {
-      const button = el("button", {
-        type: "button",
-        "aria-label": `${place.title} — şəkil ${index + 1}`,
-        "aria-current": index === 0 ? "true" : "false",
-      }, [el("img", { src: image.url, alt: "", loading: "lazy" })]);
+      const button = el(
+        "button",
+        {
+          type: "button",
+          "aria-label": `${place.title} — şəkil ${index + 1}`,
+          "aria-current": index === 0 ? "true" : "false",
+        },
+        [
+          el("img", {
+            src: image.url,
+            alt: imageAlt(image, `${place.title} — şəkil ${index + 1}`),
+            loading: "lazy",
+            onerror: handleImageError,
+          }),
+        ]
+      );
 
       button.addEventListener("click", () => {
         main.src = image.url;
@@ -231,8 +246,8 @@ function openBooking(place) {
 function renderDetail(place, reviews, average) {
   const infoRows = [
     ["Bilet qiyməti", Number(place.ticketPrice) === 0 ? "Pulsuz" : formatPrice(place.ticketPrice)],
-    ["Region", place.region],
-    ["Kateqoriya", CATEGORY_LABELS[place.category] || place.category],
+    ["Region", taxonomyName(place.region) || "—"],
+    ["Kateqoriya", taxonomyName(place.category) || "—"],
     ["Ünvan", place.address || "—"],
   ];
 
@@ -241,10 +256,18 @@ function renderDetail(place, reviews, average) {
       el("div", {}, [
         renderGallery(place),
         el("div", { class: "detail-body" }, [
-          el("div", { class: "card-meta" }, [
-            el("span", { class: "badge", text: CATEGORY_LABELS[place.category] || place.category }),
-            el("span", { class: "badge badge-accent", text: place.region }),
-          ]),
+          el(
+            "div",
+            { class: "card-meta" },
+            [
+              place.category && place.category.name
+                ? el("span", { class: "badge", text: place.category.name })
+                : null,
+              place.region && place.region.name
+                ? el("span", { class: "badge badge-accent", text: place.region.name })
+                : null,
+            ].filter(Boolean)
+          ),
           el("h1", { text: place.title }),
           el("p", { class: "rating", text: `${starString(average)} ${Number(average || 0).toFixed(1)} (${reviews.length} rəy)` }),
           el("p", { class: "detail-text", text: place.description }),

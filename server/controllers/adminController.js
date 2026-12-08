@@ -2,14 +2,56 @@ const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
 const Place = require("../models/Place");
+const Tour = require("../models/Tour");
+const TourSeats = require("../utils/tourSeats");
+const Category = require("../models/Category");
+const Region = require("../models/Region");
 const Booking = require("../models/Booking");
 const User = require("../models/User");
 const Review = require("../models/Review");
 const asyncHandler = require("../utils/asyncHandler");
 const { ok, fail } = require("../utils/response");
+const { slugify } = require("../utils/slugify");
 
 const UPLOAD_DIR = path.join(__dirname, "..", "..", "public", "uploads", "places");
+const IMAGE_LIMIT = 8;
+const PLACE_STATUSES = ["draft", "published", "archived"];
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+function toBoolean(value) {
+  return value === true || value === "true" || value === "1";
+}
+
+function uploadedImages(files) {
+  return (files || []).map((file) => ({
+    url: `/uploads/places/${file.filename}`,
+    filename: file.filename,
+    alt: "",
+    isPrimary: false,
+  }));
+}
+
+function removeUploadedFile(filename) {
+  const safeName = path.basename(String(filename || ""));
+  if (!safeName) {
+    return;
+  }
+  fs.unlink(path.join(UPLOAD_DIR, safeName), () => {});
+}
+
+function discardUploads(files) {
+  for (const file of files || []) {
+    removeUploadedFile(file.filename);
+  }
+}
+
+async function slugAvailable(slug, excludeId) {
+  const filter = { slug };
+  if (excludeId) {
+    filter._id = { $ne: excludeId };
+  }
+  return !(await Place.exists(filter));
+}
 
 function parsePagination(req) {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -20,6 +62,27 @@ function parsePagination(req) {
 
 function regex(value) {
   return new RegExp(String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+}
+
+async function resolveTaxonomy(Model, value) {
+  const term = String(value || "").trim();
+  if (!term) {
+    return null;
+  }
+
+  if (mongoose.isValidObjectId(term)) {
+    const byId = await Model.findById(term);
+    if (byId) {
+      return byId;
+    }
+  }
+
+  return Model.findOne({
+    $or: [
+      { slug: term.toLowerCase() },
+      { name: new RegExp(`^${String(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
+    ],
+  });
 }
 
 function toSafeUsers(users) {
@@ -42,6 +105,7 @@ const stats = asyncHandler(async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(5)
         .populate("place", "title")
+        .populate("tour", "title")
         .populate("user", "name email"),
     ]);
 
@@ -60,9 +124,38 @@ const stats = asyncHandler(async (req, res) => {
 
 /* Places -------------------------------------------------------------- */
 
-function readPlacePayload(body, isCreate) {
+async function readPlacePayload(body, isCreate) {
   const value = {};
   const errors = [];
+
+  if (body.slug !== undefined) {
+    const raw = String(body.slug || "").trim();
+    if (raw) {
+      const slug = slugify(raw);
+      if (!slug) {
+        errors.push("Slug yalnız hərf, rəqəm və tiredən ibarət olmalıdır.");
+      } else {
+        value.slug = slug.slice(0, 180);
+      }
+    }
+  }
+
+  if (body.status !== undefined && String(body.status).trim() !== "") {
+    const status = String(body.status).trim().toLowerCase();
+    if (!PLACE_STATUSES.includes(status)) {
+      errors.push("Status 'draft', 'published' və ya 'archived' olmalıdır.");
+    } else {
+      value.status = status;
+    }
+  } else if (body.isActive !== undefined) {
+    value.status = toBoolean(body.isActive) ? "published" : "archived";
+  } else if (isCreate) {
+    value.status = "published";
+  }
+
+  if (body.isFeatured !== undefined) {
+    value.isFeatured = toBoolean(body.isFeatured);
+  }
 
   if (body.title !== undefined) {
     const title = String(body.title || "").trim();
@@ -75,23 +168,25 @@ function readPlacePayload(body, isCreate) {
     errors.push("Yer adı tələb olunur.");
   }
 
-  if (body.region !== undefined) {
-    const region = String(body.region || "").trim();
-    if (region.length < 2 || region.length > 100) {
-      errors.push("Region 2-100 simvol arasında olmalıdır.");
+  const regionValue = body.region !== undefined ? body.region : body.regionId;
+  if (regionValue !== undefined) {
+    const region = await resolveTaxonomy(Region, regionValue);
+    if (!region) {
+      errors.push("Region düzgün seçilməyib.");
     } else {
-      value.region = region;
+      value.region = region._id;
     }
   } else if (isCreate) {
     errors.push("Region tələb olunur.");
   }
 
-  if (body.category !== undefined) {
-    const category = String(body.category || "").trim();
-    if (!Place.CATEGORIES.includes(category)) {
+  const categoryValue = body.category !== undefined ? body.category : body.categoryId;
+  if (categoryValue !== undefined) {
+    const category = await resolveTaxonomy(Category, categoryValue);
+    if (!category) {
       errors.push("Kateqoriya düzgün seçilməyib.");
     } else {
-      value.category = category;
+      value.category = category._id;
     }
   } else if (isCreate) {
     errors.push("Kateqoriya tələb olunur.");
@@ -123,11 +218,6 @@ function readPlacePayload(body, isCreate) {
     value.address = String(body.address || "").trim().slice(0, 300);
   }
 
-  if (body.isActive !== undefined) {
-    value.isActive =
-      body.isActive === true || body.isActive === "true" || body.isActive === "1";
-  }
-
   if (body.lat !== undefined || body.lng !== undefined) {
     const lat = body.lat === "" || body.lat === undefined ? undefined : Number(body.lat);
     const lng = body.lng === "" || body.lng === undefined ? undefined : Number(body.lng);
@@ -151,93 +241,186 @@ function readPlacePayload(body, isCreate) {
 const listPlaces = asyncHandler(async (req, res) => {
   const { page, limit, skip } = parsePagination(req);
   const q = String(req.query.q || "").trim();
+  const status = String(req.query.status || "").trim();
+  const deleted = String(req.query.deleted || "") === "true";
 
-  const filter = {};
+  const filter = { deletedAt: deleted ? { $ne: null } : null };
+  if (PLACE_STATUSES.includes(status)) {
+    filter.status = status;
+  }
   if (q) {
-    filter.$or = [{ title: regex(q) }, { region: regex(q) }, { category: regex(q) }];
+    const pattern = regex(q);
+    const [categoryIds, regionIds] = await Promise.all([
+      Category.find({ name: pattern }).select("_id").lean(),
+      Region.find({ name: pattern }).select("_id").lean(),
+    ]);
+    filter.$or = [
+      { title: pattern },
+      { category: { $in: categoryIds.map((item) => item._id) } },
+      { region: { $in: regionIds.map((item) => item._id) } },
+    ];
   }
 
   const [items, total] = await Promise.all([
-    Place.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Place.find(filter)
+      .sort(deleted ? { deletedAt: -1 } : { createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("category", "name slug icon")
+      .populate("region", "name slug")
+      .populate("updatedBy", "name email"),
     Place.countDocuments(filter),
   ]);
 
   return ok(
     res,
-    {
-      items,
-      total,
-      page,
-      pages: Math.ceil(total / limit) || 1,
-      categories: Place.CATEGORIES,
-    },
-    "Bütün yerlər."
+    { items, total, page, pages: Math.ceil(total / limit) || 1, deleted },
+    deleted ? "Zibil qutusu." : "Bütün yerlər."
   );
 });
 
 const createPlace = asyncHandler(async (req, res) => {
-  const { error, value } = readPlacePayload(req.body || {}, true);
+  const files = req.files || [];
+  if (files.length > IMAGE_LIMIT) {
+    discardUploads(files);
+    return fail(res, 400, `Bir yerə maksimum ${IMAGE_LIMIT} şəkil əlavə etmək olar.`);
+  }
+
+  const { error, value } = await readPlacePayload(req.body || {}, true);
   if (error) {
+    discardUploads(files);
     return fail(res, 400, error);
   }
 
-  const images = (req.files || []).slice(0, 5).map((file) => ({
-    url: `/uploads/places/${file.filename}`,
-    filename: file.filename,
-  }));
+  if (value.slug && !(await slugAvailable(value.slug))) {
+    discardUploads(files);
+    return fail(res, 409, "Bu slug artıq istifadə olunur.");
+  }
+
+  value.createdBy = req.session.userId;
+  value.updatedBy = req.session.userId;
+
+  const images = uploadedImages(files);
   if (images.length) {
     value.images = images;
   }
 
-  value.createdBy = req.session.userId;
-
-  const place = await Place.create(value);
-  return ok(res, { place }, "Yer əlavə edildi.", 201);
+  try {
+    const place = await Place.create(value);
+    await place.populate([
+      { path: "category", select: "name slug icon" },
+      { path: "region", select: "name slug" },
+      { path: "updatedBy", select: "name email" },
+    ]);
+    return ok(res, { place }, "Yer əlavə edildi.", 201);
+  } catch (error) {
+    discardUploads(files);
+    if (error && error.code === 11000) {
+      return fail(res, 409, "Bu slug artıq istifadə olunur.");
+    }
+    throw error;
+  }
 });
 
-const updatePlace = asyncHandler(async (req, res) => {
+async function findPlaceForWrite(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) {
-    return fail(res, 400, "Yanlış yer identifikatoru.");
+    fail(res, 400, "Yanlış yer identifikatoru.");
+    return null;
   }
 
   const place = await Place.findById(req.params.id);
   if (!place) {
-    return fail(res, 404, "Belə bir yer tapılmadı.");
+    fail(res, 404, "Belə bir yer tapılmadı.");
+    return null;
   }
 
-  const { error, value } = readPlacePayload(req.body || {}, false);
+  if (place.deletedAt) {
+    fail(res, 409, "Zibil qutusundakı yeri redaktə etmək üçün əvvəlcə bərpa edin.");
+    return null;
+  }
+
+  return place;
+}
+
+const updatePlace = asyncHandler(async (req, res) => {
+  const files = req.files || [];
+  const place = await findPlaceForWrite(req, res);
+  if (!place) {
+    discardUploads(files);
+    return undefined;
+  }
+
+  const { error, value } = await readPlacePayload(req.body || {}, false);
   if (error) {
+    discardUploads(files);
     return fail(res, 400, error);
+  }
+
+  if (value.slug && value.slug !== place.slug) {
+    if (!(await slugAvailable(value.slug, place._id))) {
+      discardUploads(files);
+      return fail(res, 409, "Bu slug artıq istifadə olunur.");
+    }
+
+    // Keep the previous slug so old links can be redirected (301).
+    const history = new Set(place.oldSlugs || []);
+    if (place.slug) {
+      history.add(place.slug);
+    }
+    history.delete(value.slug);
+    place.oldSlugs = [...history].slice(-20);
+  }
+
+  if (files.length && (place.images || []).length + files.length > IMAGE_LIMIT) {
+    discardUploads(files);
+    return fail(
+      res,
+      400,
+      `Şəkil sayı ${IMAGE_LIMIT}-dən çox ola bilməz. Hazırda ${(place.images || []).length} şəkil var.`
+    );
   }
 
   Object.assign(place, value);
 
-  if (req.files && req.files.length) {
-    // Remove old uploaded files best-effort.
-    for (const image of place.images || []) {
-      if (image.filename) {
-        const filePath = path.join(UPLOAD_DIR, image.filename);
-        fs.unlink(filePath, () => {});
-      }
-    }
-    place.images = req.files.slice(0, 5).map((file) => ({
-      url: `/uploads/places/${file.filename}`,
-      filename: file.filename,
-    }));
+  if (files.length) {
+    place.images.push(...uploadedImages(files));
   }
 
+  place.updatedBy = req.session.userId;
   await place.save();
+  await place.populate([
+    { path: "category", select: "name slug icon" },
+    { path: "region", select: "name slug" },
+    { path: "updatedBy", select: "name email" },
+  ]);
   return ok(res, { place }, "Yer yeniləndi.");
 });
 
+// Soft delete: the record stays in the trash and can be restored.
 const deletePlace = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return fail(res, 400, "Yanlış yer identifikatoru.");
   }
 
-  const bookingsCount = await Booking.countDocuments({ place: req.params.id });
-  if (bookingsCount > 0) {
-    return fail(res, 409, "Bu yerə bağlı rezervasiyalar var, yer silinə bilməz.");
+  const place = await Place.findById(req.params.id);
+  if (!place) {
+    return fail(res, 404, "Belə bir yer tapılmadı.");
+  }
+
+  if (place.deletedAt) {
+    return fail(res, 400, "Bu yer artıq zibil qutusundadır.");
+  }
+
+  place.deletedAt = new Date();
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { place }, "Yer zibil qutusuna köçürüldü.");
+});
+
+const restorePlace = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return fail(res, 400, "Yanlış yer identifikatoru.");
   }
 
   const place = await Place.findById(req.params.id);
@@ -245,17 +428,171 @@ const deletePlace = asyncHandler(async (req, res) => {
     return fail(res, 404, "Belə bir yer tapılmadı.");
   }
 
-  for (const image of place.images || []) {
-    if (image.filename) {
-      fs.unlink(path.join(UPLOAD_DIR, image.filename), () => {});
-    }
+  place.deletedAt = null;
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { place }, "Yer bərpa edildi.");
+});
+
+const setPlaceStatus = asyncHandler(async (req, res) => {
+  const place = await findPlaceForWrite(req, res);
+  if (!place) {
+    return undefined;
   }
 
-  await place.deleteOne();
-  return ok(res, null, "Yer silindi.");
+  const status = String(req.body.status || "").trim().toLowerCase();
+  if (!PLACE_STATUSES.includes(status)) {
+    return fail(res, 400, "Status 'draft', 'published' və ya 'archived' olmalıdır.");
+  }
+
+  place.status = status;
+  if (req.body.isFeatured !== undefined) {
+    place.isFeatured = toBoolean(req.body.isFeatured);
+  }
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { place }, "Yer statusu yeniləndi.");
+});
+
+const deletePlaceImage = asyncHandler(async (req, res) => {
+  const place = await findPlaceForWrite(req, res);
+  if (!place) {
+    return undefined;
+  }
+
+  const filename = path.basename(String(req.params.filename || ""));
+  const index = (place.images || []).findIndex((image) => image.filename === filename);
+  if (!filename || index === -1) {
+    return fail(res, 404, "Şəkil tapılmadı.");
+  }
+
+  const [removed] = place.images.splice(index, 1);
+  if (removed.filename) {
+    removeUploadedFile(removed.filename);
+  }
+
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { images: place.images }, "Şəkil silindi.");
+});
+
+const reorderPlaceImages = asyncHandler(async (req, res) => {
+  const place = await findPlaceForWrite(req, res);
+  if (!place) {
+    return undefined;
+  }
+
+  const order = Array.isArray(req.body.order) ? req.body.order.map((item) => String(item)) : [];
+  const images = place.images || [];
+
+  const known = new Set(images.map((image) => image.filename));
+  if (
+    order.length !== images.length ||
+    order.some((filename) => !known.has(filename)) ||
+    new Set(order).size !== order.length
+  ) {
+    return fail(res, 400, "Sıralama üçün bütün şəkilləri bir dəfə göndərin.");
+  }
+
+  const byFilename = new Map(images.map((image) => [image.filename, image]));
+  place.images = order.map((filename) => byFilename.get(filename));
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { images: place.images }, "Şəkillərin sırası yeniləndi.");
+});
+
+const setPrimaryPlaceImage = asyncHandler(async (req, res) => {
+  const place = await findPlaceForWrite(req, res);
+  if (!place) {
+    return undefined;
+  }
+
+  const filename = path.basename(String(req.params.filename || ""));
+  const index = (place.images || []).findIndex((image) => image.filename === filename);
+  if (!filename || index === -1) {
+    return fail(res, 404, "Şəkil tapılmadı.");
+  }
+
+  const [picked] = place.images.splice(index, 1);
+  picked.isPrimary = true;
+  place.images.unshift(picked);
+  place.updatedBy = req.session.userId;
+  await place.save();
+
+  return ok(res, { images: place.images }, "Əsas şəkil dəyişdirildi.");
+});
+
+const BULK_ACTIONS = ["publish", "draft", "archive", "feature", "unfeature", "delete", "restore", "category"];
+
+const bulkUpdatePlaces = asyncHandler(async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map((id) => String(id)) : [];
+  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  if (!validIds.length) {
+    return fail(res, 400, "Ən azı bir yer seçin.");
+  }
+
+  const action = String(req.body.action || "").trim();
+  if (!BULK_ACTIONS.includes(action)) {
+    return fail(res, 400, "Naməlum toplu əməliyyat.");
+  }
+
+  let categoryId = null;
+  if (action === "category") {
+    const category = await resolveTaxonomy(Category, req.body.categoryId);
+    if (!category) {
+      return fail(res, 400, "Kateqoriya düzgün seçilməyib.");
+    }
+    categoryId = category._id;
+  }
+
+  const places = await Place.find({ _id: { $in: validIds } });
+  if (!places.length) {
+    return fail(res, 404, "Seçilmiş yerlər tapılmadı.");
+  }
+
+  for (const place of places) {
+    switch (action) {
+      case "publish":
+        place.status = "published";
+        break;
+      case "draft":
+        place.status = "draft";
+        break;
+      case "archive":
+        place.status = "archived";
+        break;
+      case "feature":
+        place.isFeatured = true;
+        break;
+      case "unfeature":
+        place.isFeatured = false;
+        break;
+      case "delete":
+        place.deletedAt = place.deletedAt || new Date();
+        break;
+      case "restore":
+        place.deletedAt = null;
+        break;
+      case "category":
+        place.category = categoryId;
+        break;
+      default:
+        break;
+    }
+    place.updatedBy = req.session.userId;
+    // eslint-disable-next-line no-await-in-loop
+    await place.save();
+  }
+
+  return ok(res, { modified: places.length }, `${places.length} yer yeniləndi.`);
 });
 
 /* Users --------------------------------------------------------------- */
+
 
 const listUsers = asyncHandler(async (req, res) => {
   const { page, limit, skip } = parsePagination(req);
@@ -351,12 +688,17 @@ const listBookings = asyncHandler(async (req, res) => {
   let bookings = await Booking.find(filter)
     .sort({ createdAt: -1 })
     .populate("place", "title region")
+    .populate("tour", "title slug")
     .populate("user", "name email");
 
   if (q) {
     const needle = q.toLowerCase();
     bookings = bookings.filter((booking) => {
-      const placeTitle = booking.place ? booking.place.title || "" : "";
+      const placeTitle = booking.place
+        ? booking.place.title || ""
+        : booking.tour
+          ? booking.tour.title || ""
+          : "";
       const userName = booking.user ? booking.user.name || "" : "";
       const userEmail = booking.user ? booking.user.email || "" : "";
       return (
@@ -396,6 +738,36 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
   const booking = await Booking.findById(req.params.id);
   if (!booking) {
     return fail(res, 404, "Rezervasiya tapılmadı.");
+  }
+
+  if (
+    status === "paid" &&
+    booking.type === "tour" &&
+    booking.seatsReleased &&
+    booking.tour &&
+    booking.departureId
+  ) {
+    const held = await TourSeats.holdSeats(
+      Tour,
+      booking.tour,
+      booking.departureId,
+      booking.peopleCount
+    );
+    if (!held) {
+      return fail(res, 409, "Seçilmiş tur tarixi üçün yer qalmadı.");
+    }
+    booking.seatsReleased = false;
+  }
+
+  if (
+    (status === "cancelled" || status === "failed") &&
+    booking.type === "tour" &&
+    booking.tour &&
+    booking.departureId &&
+    !booking.seatsReleased
+  ) {
+    await TourSeats.releaseSeats(Tour, booking.tour, booking.departureId, booking.peopleCount);
+    booking.seatsReleased = true;
   }
 
   booking.status = status;
@@ -470,6 +842,12 @@ module.exports = {
   createPlace,
   updatePlace,
   deletePlace,
+  restorePlace,
+  setPlaceStatus,
+  deletePlaceImage,
+  reorderPlaceImages,
+  setPrimaryPlaceImage,
+  bulkUpdatePlaces,
   listUsers,
   updateUserRole,
   updateUserBlock,

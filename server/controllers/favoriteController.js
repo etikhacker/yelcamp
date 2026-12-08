@@ -7,7 +7,14 @@ const { ok, fail } = require("../utils/response");
 const list = asyncHandler(async (req, res) => {
   const favorites = await Favorite.find({ user: req.session.userId })
     .sort({ createdAt: -1 })
-    .populate("place", "title slug region category images ticketPrice location");
+    .populate({
+      path: "place",
+      select: "title slug region category images ticketPrice location",
+      populate: [
+        { path: "region", select: "name slug" },
+        { path: "category", select: "name slug icon" },
+      ],
+    });
 
   const items = favorites.filter((favorite) => Boolean(favorite.place));
 

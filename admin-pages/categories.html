@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Kateqoriyalar və Regionlar — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/tours.html">Tur paketləri</a>
+        <a href="/admin/categories.html" aria-current="page">Kateqoriyalar</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/admin/messages.html">Mesajlar</a>
+        <a href="/admin/faqs.html">FAQ</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>Kateqoriyalar və Regionlar</h1>
+          </div>
+          <button id="add-item" class="btn btn-primary" type="button">Yeni əlavə et</button>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="tabs" role="tablist" aria-label="Taksonomiya">
+          <button id="tab-categories" class="tab is-active" role="tab" aria-selected="true" type="button">
+            Kateqoriyalar
+          </button>
+          <button id="tab-regions" class="tab" role="tab" aria-selected="false" type="button">
+            Regionlar
+          </button>
+        </div>
+
+        <section id="panel-categories" class="panel">
+          <div class="panel-head">
+            <h2>Kateqoriyalar</h2>
+            <span id="categories-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sıra</th>
+                  <th>Ad</th>
+                  <th>Slug</th>
+                  <th>İkon</th>
+                  <th>Yerlər</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="categories-table"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="panel-regions" class="panel" hidden>
+          <div class="panel-head">
+            <h2>Regionlar</h2>
+            <span id="regions-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sıra</th>
+                  <th>Ad</th>
+                  <th>Slug</th>
+                  <th>Yerlər</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="regions-table"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title">Yeni</h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
+        </div>
+        <form id="taxonomy-form" class="admin-form" novalidate>
+          <div class="field">
+            <label for="t-name">Ad</label>
+            <input id="t-name" class="input" name="name" required minlength="2" maxlength="80" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-slug">Slug (boş buraxılsa addan yaradılır)</label>
+              <input id="t-slug" class="input" name="slug" maxlength="100" />
+            </div>
+            <div class="field" id="icon-field">
+              <label for="t-icon">İkon</label>
+              <input id="t-icon" class="input" name="icon" maxlength="40" placeholder="📍" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-order">Sıra</label>
+              <input id="t-order" class="input" name="order" type="number" min="0" step="1" />
+            </div>
+            <div class="field">
+              <label for="t-active">Status</label>
+              <select id="t-active" class="select" name="isActive">
+                <option value="true">Aktiv</option>
+                <option value="false">Deaktiv</option>
+              </select>
+            </div>
+          </div>
+          <p id="modal-error" class="form-error" hidden></p>
+          <div class="row" style="justify-content: flex-end">
+            <button id="modal-cancel" class="btn btn-ghost" type="button">Ləğv et</button>
+            <button class="btn btn-primary" type="submit">Yadda saxla</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-categories.js"></script>
+  </body>
+</html>

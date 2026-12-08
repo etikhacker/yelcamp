@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Tur paketləri — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/tours.html" aria-current="page">Tur paketləri</a>
+        <a href="/admin/categories.html">Kateqoriyalar</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/admin/messages.html">Mesajlar</a>
+        <a href="/admin/faqs.html">FAQ</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>Tur paketləri</h1>
+          </div>
+          <button id="add-tour" class="btn btn-primary" type="button">Yeni tur</button>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <form id="search-form" class="row" style="flex: 1">
+              <input id="search-input" class="input" type="search" placeholder="Axtarış (tur adı)" />
+              <button class="btn btn-ghost btn-sm" type="submit">Axtar</button>
+            </form>
+            <span id="tours-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad</th>
+                  <th>Kateqoriya</th>
+                  <th>Müddət</th>
+                  <th>Qiymət</th>
+                  <th>Növbəti tarix</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="tours-table"></tbody>
+            </table>
+          </div>
+          <nav id="pagination" class="pagination"></nav>
+        </div>
+      </div>
+    </main>
+
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title">Yeni tur</h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
+        </div>
+        <form id="tour-form" class="admin-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-title">Ad</label>
+              <input id="t-title" class="input" name="title" required minlength="2" maxlength="160" />
+            </div>
+            <div class="field">
+              <label for="t-category">Kateqoriya</label>
+              <select id="t-category" class="select" name="category" required></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-duration">Müddət (gün)</label>
+              <input id="t-duration" class="input" name="durationDays" type="number" min="1" max="60" required />
+            </div>
+            <div class="field">
+              <label for="t-price">Qiymət (nəfər başı)</label>
+              <input id="t-price" class="input" name="price" type="number" min="0" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="t-capacity">Kapasitə (nəfər)</label>
+              <input id="t-capacity" class="input" name="capacity" type="number" min="1" max="100" />
+            </div>
+            <div class="field">
+              <label for="t-difficulty">Çətinlik</label>
+              <select id="t-difficulty" class="select" name="difficulty">
+                <option value="asan">Asan</option>
+                <option value="orta" selected>Orta</option>
+                <option value="cetin">Çətin</option>
+              </select>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="t-description">Təsvir</label>
+            <textarea id="t-description" class="textarea" name="description" required minlength="10" maxlength="5000"></textarea>
+          </div>
+          <div class="field full">
+            <label for="t-places">Marşrutdakı yerlər</label>
+            <select id="t-places" class="select" name="places" multiple size="6"></select>
+            <p class="muted" style="font-size: 0.82rem">Çoxlu seçim üçün Ctrl (Windows) və ya Cmd (macOS) basıb saxlayın.</p>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-includes">Daxildir (hər sətir bir maddə)</label>
+              <textarea id="t-includes" class="textarea" name="includes" rows="5"></textarea>
+            </div>
+            <div class="field">
+              <label for="t-excludes">Daxil deyil (hər sətir bir maddə)</label>
+              <textarea id="t-excludes" class="textarea" name="excludes" rows="5"></textarea>
+            </div>
+          </div>
+          <div class="field full">
+            <label>Gün-gün proqram</label>
+            <div id="itinerary-list" class="stack"></div>
+            <button id="add-itinerary" class="btn btn-ghost btn-sm" type="button">+ Gün əlavə et</button>
+          </div>
+          <div class="field full">
+            <label>Hərəkət tarixləri</label>
+            <div id="departure-list" class="stack"></div>
+            <button id="add-departure" class="btn btn-ghost btn-sm" type="button">+ Tarix əlavə et</button>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="t-images">Şəkillər (max 8, 3MB)</label>
+              <input id="t-images" class="input" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              <div id="image-preview" class="gallery" style="margin-top: 0.5rem"></div>
+            </div>
+            <div class="field">
+              <label for="t-active">Status</label>
+              <select id="t-active" class="select" name="isActive">
+                <option value="true">Aktiv</option>
+                <option value="false">Deaktiv</option>
+              </select>
+              <label style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem">
+                <input id="t-featured" type="checkbox" name="isFeatured" />
+                <span>Önə çıxar</span>
+              </label>
+            </div>
+          </div>
+          <p id="modal-error" class="form-error" hidden></p>
+          <div class="row" style="justify-content: flex-end">
+            <button id="modal-cancel" class="btn btn-ghost" type="button">Ləğv et</button>
+            <button class="btn btn-primary" type="submit">Yadda saxla</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-tours.js"></script>
+  </body>
+</html>

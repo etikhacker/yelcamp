@@ -28,6 +28,7 @@ async function load() {
     document.title = "Qəbz — YellCamp";
 
     const place = booking.place || {};
+    const tour = booking.tour || {};
     const payment = booking.payment || {};
 
     receiptNode.replaceChildren(
@@ -44,8 +45,8 @@ async function load() {
             el("span", { class: "receipt-value", text: payment.transactionId || "—" }),
           ]),
           el("div", { class: "receipt-row" }, [
-            el("span", { class: "receipt-label", text: "Məkan" }),
-            el("span", { class: "receipt-value", text: place.title || "—" }),
+            el("span", { class: "receipt-label", text: booking.type === "tour" ? "Tur paketi" : "Məkan" }),
+            el("span", { class: "receipt-value", text: place.title || tour.title || "—" }),
           ]),
           el("div", { class: "receipt-row" }, [
             el("span", { class: "receipt-label", text: "Ziyarət tarixi" }),

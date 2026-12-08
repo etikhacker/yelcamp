@@ -13,6 +13,7 @@ const { requireAdminPage } = require("./middleware/auth");
 const { csrfProtection } = require("./middleware/csrf");
 const { apiNotFound, pageNotFound, errorHandler } = require("./middleware/errorHandler");
 const apiRoutes = require("./routes");
+const Place = require("./models/Place");
 
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const ADMIN_PAGES_DIR = path.join(__dirname, "..", "admin-pages");
@@ -74,6 +75,27 @@ function createApp() {
     res.sendFile(path.join(ADMIN_PAGES_DIR, page));
   });
   app.use("/admin-pages", requireAdminPage, express.static(ADMIN_PAGES_DIR));
+
+  // A place whose slug changed keeps working through a permanent redirect.
+  app.get("/pages/place.html", async (req, res, next) => {
+    const slug = String(req.query.slug || "").trim().toLowerCase();
+    if (!slug) {
+      return next();
+    }
+
+    try {
+      const place = await Place.findOne({ oldSlugs: slug, deletedAt: null, isActive: true })
+        .select("slug")
+        .lean();
+      if (place && place.slug && place.slug !== slug) {
+        return res.redirect(301, `/pages/place.html?slug=${encodeURIComponent(place.slug)}`);
+      }
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   app.use(express.static(PUBLIC_DIR));
 
   app.use(pageNotFound);

@@ -2,8 +2,13 @@ const mongoose = require("mongoose");
 const crypto = require("crypto");
 const Booking = require("../models/Booking");
 const Place = require("../models/Place");
+const Tour = require("../models/Tour");
+const User = require("../models/User");
+const { holdSeats, releaseSeats } = require("../utils/tourSeats");
 const asyncHandler = require("../utils/asyncHandler");
 const { ok, fail } = require("../utils/response");
+const { sendMailSafe } = require("../utils/mailer");
+const { bookingConfirmationEmail } = require("../utils/emailTemplates");
 
 function parseVisitDate(value) {
   const date = new Date(value);
@@ -37,9 +42,116 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function bookingReference(booking) {
+  return `YC-${String(booking._id).slice(-8).toUpperCase()}`;
+}
+
+// Sends the Azerbaijani confirmation e-mail. Delivery problems are logged and
+// never affect the API response.
+async function sendBookingConfirmation(booking, { paid }) {
+  try {
+    const user = await User.findById(booking.user).select("name email");
+    if (!user || !user.email) {
+      return;
+    }
+
+    const itemTitle = booking.tour
+      ? booking.tour.title
+      : booking.place
+        ? booking.place.title
+        : "YellCamp rezervasiyası";
+
+    await sendMailSafe({
+      to: user.email,
+      ...bookingConfirmationEmail({
+        name: user.name,
+        reference: bookingReference(booking),
+        type: booking.type,
+        itemTitle,
+        visitDate: booking.visitDate,
+        peopleCount: booking.peopleCount,
+        totalPrice: booking.totalPrice,
+        transactionId: booking.payment && booking.payment.transactionId,
+        paid,
+      }),
+    });
+  } catch (error) {
+    console.error("[booking] Təsdiq e-poçtu hazırlana bilmədi:", error.message);
+  }
+}
+
+async function createTourBooking(req, res, tourId, peopleCount) {
+  if (!mongoose.isValidObjectId(tourId)) {
+    return fail(res, 400, "Yanlış tur identifikatoru.");
+  }
+
+  const departureId = String(req.body.departureId || "").trim();
+  if (!mongoose.isValidObjectId(departureId)) {
+    return fail(res, 400, "Tur tarixi seçin.");
+  }
+
+  const tour = await Tour.findOne({ _id: tourId, isActive: true });
+  if (!tour) {
+    return fail(res, 404, "Belə bir tur paketi tapılmadı.");
+  }
+
+  const departure = tour.departures.id(departureId);
+  if (!departure) {
+    return fail(res, 404, "Seçilmiş tur tarixi tapılmadı.");
+  }
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  if (new Date(departure.date) < startOfToday) {
+    return fail(res, 400, "Seçilmiş tur tarixi keçmişdədir.");
+  }
+
+  if (peopleCount > tour.capacity) {
+    return fail(res, 400, `Bu tur üçün maksimum ${tour.capacity} nəfər rezervasiya mümkündür.`);
+  }
+
+  // Atomic seat reservation: only succeeds while enough seats are free.
+  const held = await holdSeats(Tour, tour._id, departure._id, peopleCount);
+  if (!held) {
+    return fail(res, 409, "Seçilmiş tarix üçün kifayət qədər yer yoxdur.");
+  }
+
+  let booking;
+  try {
+    booking = await Booking.create({
+      user: req.session.userId,
+      type: "tour",
+      tour: tour._id,
+      departureId: departure._id,
+      visitDate: departure.date,
+      peopleCount,
+      totalPrice: Number(tour.price) * peopleCount,
+      status: "pending",
+    });
+  } catch (error) {
+    await releaseSeats(Tour, tour._id, departure._id, peopleCount);
+    throw error;
+  }
+
+  await booking.populate("tour", "title slug images price durationDays");
+  void sendBookingConfirmation(booking, { paid: false });
+
+  return ok(res, { booking }, "Rezervasiya yaradıldı. Ödənişi tamamlayın.", 201);
+}
+
 const create = asyncHandler(async (req, res) => {
   if (req.session.role !== "customer") {
     return fail(res, 403, "Rezervasiya yalnız müştərilər üçün mövcuddur.");
+  }
+
+  const peopleCount = Number(req.body.peopleCount);
+  if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 20) {
+    return fail(res, 400, "Qonaq sayı 1-20 arasında olmalıdır.");
+  }
+
+  const tourId = String(req.body.tourId || "").trim();
+  if (tourId) {
+    return createTourBooking(req, res, tourId, peopleCount);
   }
 
   const placeId = String(req.body.placeId || "");
@@ -65,13 +177,9 @@ const create = asyncHandler(async (req, res) => {
     return fail(res, 400, "Ziyarət tarixi bu gündən sonra olmalıdır.");
   }
 
-  const peopleCount = Number(req.body.peopleCount);
-  if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 20) {
-    return fail(res, 400, "Qonaq sayı 1-20 arasında olmalıdır.");
-  }
-
   const booking = await Booking.create({
     user: req.session.userId,
+    type: "place",
     place: place._id,
     visitDate,
     peopleCount,
@@ -80,6 +188,7 @@ const create = asyncHandler(async (req, res) => {
   });
 
   await booking.populate("place", "title slug region category images ticketPrice");
+  void sendBookingConfirmation(booking, { paid: false });
 
   return ok(res, { booking }, "Rezervasiya yaradıldı. Ödənişi tamamlayın.", 201);
 });
@@ -87,7 +196,8 @@ const create = asyncHandler(async (req, res) => {
 const listMine = asyncHandler(async (req, res) => {
   const bookings = await Booking.find({ user: req.session.userId })
     .sort({ createdAt: -1 })
-    .populate("place", "title slug region category images ticketPrice");
+    .populate("place", "title slug region category images ticketPrice")
+    .populate("tour", "title slug images price durationDays");
 
   return ok(res, { bookings }, "Rezervasiyalarınız.");
 });
@@ -100,7 +210,9 @@ const getById = asyncHandler(async (req, res) => {
   const booking = await Booking.findOne({
     _id: req.params.id,
     user: req.session.userId,
-  }).populate("place", "title slug region category images ticketPrice address");
+  })
+    .populate("place", "title slug region category images ticketPrice address")
+    .populate("tour", "title slug images price durationDays");
 
   if (!booking) {
     return fail(res, 404, "Rezervasiya tapılmadı.");
@@ -134,6 +246,11 @@ const cancel = asyncHandler(async (req, res) => {
       400,
       "Yalnız gözləyən və ya gələcək tarixli rezervasiyaları ləğv etmək olar."
     );
+  }
+
+  if (booking.type === "tour" && booking.tour && booking.departureId && !booking.seatsReleased) {
+    await releaseSeats(Tour, booking.tour, booking.departureId, booking.peopleCount);
+    booking.seatsReleased = true;
   }
 
   booking.status = "cancelled";
@@ -202,11 +319,26 @@ const pay = asyncHandler(async (req, res) => {
     return fail(res, 400, "Yalnız test kartları qəbul edilir.");
   }
 
+  // A tour booking whose seats were released after a failed attempt needs
+  // its seats back before the payment can be retried.
+  if (booking.type === "tour" && booking.seatsReleased && booking.tour && booking.departureId) {
+    const held = await holdSeats(Tour, booking.tour, booking.departureId, booking.peopleCount);
+    if (!held) {
+      return fail(res, 409, "Seçilmiş tur tarixi üçün yer qalmadı. Başqa tarix seçin.");
+    }
+    booking.seatsReleased = false;
+    await booking.save();
+  }
+
   // Artificial processing delay.
   await delay(1500);
 
   if (cardNumber === DECLINED_CARD) {
     booking.status = "failed";
+    if (booking.type === "tour" && booking.tour && booking.departureId && !booking.seatsReleased) {
+      await releaseSeats(Tour, booking.tour, booking.departureId, booking.peopleCount);
+      booking.seatsReleased = true;
+    }
     await booking.save();
     return fail(res, 400, "Kart rədd edildi. Yenidən cəhd edin.");
   }
@@ -220,6 +352,8 @@ const pay = asyncHandler(async (req, res) => {
   await booking.save();
 
   await booking.populate("place", "title slug region category images ticketPrice address");
+  await booking.populate("tour", "title slug images price durationDays");
+  void sendBookingConfirmation(booking, { paid: true });
 
   return ok(res, { booking }, "Ödəniş uğurla tamamlandı.");
 });

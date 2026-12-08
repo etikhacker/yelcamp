@@ -1,11 +1,11 @@
 const mongoose = require("mongoose");
 
-const CATEGORIES = ["təbiət", "tarix", "dini", "şəhər", "istirahət"];
-
 const imageSchema = new mongoose.Schema(
   {
     url: { type: String, required: true, trim: true },
     filename: { type: String, trim: true, default: "" },
+    alt: { type: String, trim: true, maxlength: 200, default: "" },
+    isPrimary: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -17,6 +17,8 @@ const locationSchema = new mongoose.Schema(
   },
   { _id: false }
 );
+
+const PLACE_STATUSES = ["draft", "published", "archived"];
 
 function slugify(value) {
   const map = { ə: "e", ı: "i", ş: "s", ç: "c", ö: "o", ü: "u", ğ: "g", İ: "i" };
@@ -38,26 +40,47 @@ const placeSchema = new mongoose.Schema(
       trim: true,
       maxlength: 180,
     },
+    // Previous slugs, used for 301 redirects after a slug change.
+    oldSlugs: { type: [String], default: [] },
     description: { type: String, required: true, trim: true, maxlength: 5000 },
-    region: { type: String, required: true, trim: true, maxlength: 100 },
-    category: { type: String, required: true, enum: CATEGORIES },
+    region: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Region",
+      required: true,
+    },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      required: true,
+    },
     images: { type: [imageSchema], default: [] },
     location: { type: locationSchema, default: () => ({}) },
     address: { type: String, trim: true, maxlength: 300, default: "" },
     ticketPrice: { type: Number, required: true, min: 0, default: 0 },
+    status: { type: String, enum: PLACE_STATUSES, default: "published" },
+    isFeatured: { type: Boolean, default: false },
+    // Derived from status so existing visibility checks keep working.
     isActive: { type: Boolean, default: true },
+    deletedAt: { type: Date, default: null },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: { createdAt: true, updatedAt: true } }
 );
 
 placeSchema.index({ category: 1, isActive: 1 });
 placeSchema.index({ region: 1 });
 placeSchema.index({ createdBy: 1 });
+placeSchema.index({ status: 1 });
+placeSchema.index({ deletedAt: 1 });
+placeSchema.index({ oldSlugs: 1 });
 
 placeSchema.pre("validate", async function fillSlug() {
   if (this.slug || !this.title) {
@@ -76,6 +99,28 @@ placeSchema.pre("validate", async function fillSlug() {
   this.slug = slug;
 });
 
+placeSchema.pre("save", function normalizePlace() {
+  // Status is the source of truth; isActive keeps legacy checks valid and
+  // soft-deleted places are never active. Partial documents (loaded with a
+  // limited `select`) do not have `status`, so they keep their isActive.
+  if (this.status) {
+    this.isActive = this.status === "published" && !this.deletedAt;
+  }
+
+  const images = this.images || [];
+  let primarySeen = false;
+  images.forEach((image) => {
+    if (image.isPrimary && !primarySeen) {
+      primarySeen = true;
+    } else {
+      image.isPrimary = false;
+    }
+  });
+  if (!primarySeen && images.length) {
+    images[0].isPrimary = true;
+  }
+});
+
 // Average rating of this place computed from the Review collection.
 placeSchema.methods.getAverageRating = async function getAverageRating() {
   const Review = this.constructor.db.model("Review");
@@ -91,6 +136,5 @@ placeSchema.methods.getAverageRating = async function getAverageRating() {
   return Math.round(result.average * 10) / 10;
 };
 
-placeSchema.statics.CATEGORIES = CATEGORIES;
-
 module.exports = mongoose.model("Place", placeSchema);
+module.exports.PLACE_STATUSES = PLACE_STATUSES;

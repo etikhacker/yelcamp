@@ -1,19 +1,11 @@
 import { api } from "./api.js";
 import { isAdmin, requireLogin } from "./auth.js";
-import { el, formatPrice, showLoader, showToast } from "./ui.js";
+import { el, formatPrice, showLoader, showToast, taxonomyName } from "./ui.js";
 
 const statsGrid = document.getElementById("stats-grid");
 const placesTable = document.getElementById("places-table");
 const placesCount = document.getElementById("places-count");
 const alertBox = document.getElementById("admin-alert");
-
-const CATEGORY_LABELS = {
-  təbiət: "Təbiət",
-  tarix: "Tarix",
-  dini: "Dini",
-  şəhər: "Şəhər",
-  istirahət: "İstirahət",
-};
 
 function showError(message) {
   alertBox.hidden = false;
@@ -56,13 +48,15 @@ function renderPlaces(places) {
     placesTable.appendChild(
       el("tr", {}, [
         el("td", {}, [el("a", { href: `/pages/place.html?slug=${encodeURIComponent(place.slug)}`, text: place.title })]),
-        el("td", { text: place.region }),
-        el("td", { text: CATEGORY_LABELS[place.category] || place.category }),
+        el("td", { text: taxonomyName(place.region) }),
+        el("td", { text: taxonomyName(place.category) }),
         el("td", { text: formatPrice(place.ticketPrice) }),
         el("td", {}, [
           el("span", {
-            class: place.isActive ? "badge" : "badge badge-accent",
-            text: place.isActive ? "Aktiv" : "Deaktiv",
+            class: "badge",
+            text:
+              { draft: "Qaralama", published: "Dərc olunub", archived: "Arxiv" }[place.status] ||
+              (place.isActive ? "Aktiv" : "Deaktiv"),
           }),
         ]),
       ])

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Şəkil mövcud deyil">
+  <rect width="640" height="400" fill="#eceae4" />
+  <g fill="none" stroke="#c3beb2" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="72" y="92" width="496" height="248" rx="18" />
+    <path d="M112 304l108-118 74 80 58-58 128 96" />
+    <circle cx="438" cy="160" r="27" />
+  </g>
+</svg>

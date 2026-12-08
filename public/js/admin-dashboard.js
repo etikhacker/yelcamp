@@ -38,7 +38,7 @@ const STATUS_LABELS = { pending: "Gözləyir", paid: "Ödənilib", failed: "Uğu
     stats.recentBookings.forEach((b) => {
       recentTable.appendChild(el("tr", {}, [
         el("td", { text: b.user ? b.user.name : "—" }),
-        el("td", { text: b.place ? b.place.title : "—" }),
+        el("td", { text: b.place ? b.place.title : b.tour ? `Tur: ${b.tour.title}` : "—" }),
         el("td", { text: formatDate(b.visitDate) }),
         el("td", { text: formatPrice(b.totalPrice) }),
         el("td", { text: STATUS_LABELS[b.status] || b.status }),

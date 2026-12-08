@@ -1,7 +1,7 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const bookingController = require("../controllers/bookingController");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireVerifiedEmail } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ const payLimiter = rateLimit({
 
 router.use(requireAuth);
 
-router.post("/", bookingController.create);
+router.post("/", requireVerifiedEmail, bookingController.create);
 router.get("/my", bookingController.listMine);
 router.get("/:id", bookingController.getById);
 router.put("/:id/cancel", bookingController.cancel);

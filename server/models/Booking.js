@@ -7,11 +7,18 @@ const bookingSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    type: { type: String, enum: ["place", "tour"], default: "place" },
     place: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Place",
-      required: true,
+      required: function placeRequired() {
+        return this.type !== "tour";
+      },
     },
+    tour: { type: mongoose.Schema.Types.ObjectId, ref: "Tour" },
+    departureId: { type: mongoose.Schema.Types.ObjectId },
+    // Tracks whether the reserved tour seats were given back (cancel/failure).
+    seatsReleased: { type: Boolean, default: false },
     visitDate: { type: Date, required: true },
     peopleCount: { type: Number, required: true, min: 1, max: 20 },
     totalPrice: { type: Number, required: true, min: 0 },
@@ -33,5 +40,6 @@ const bookingSchema = new mongoose.Schema(
 bookingSchema.index({ user: 1, createdAt: -1 });
 bookingSchema.index({ place: 1, visitDate: 1 });
 bookingSchema.index({ status: 1 });
+bookingSchema.index({ tour: 1, departureId: 1 });
 
 module.exports = mongoose.model("Booking", bookingSchema);

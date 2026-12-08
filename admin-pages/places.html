@@ -7,6 +7,8 @@
     <title>Yerlər — Admin — YellCamp</title>
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/admin.css" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <script src="/vendor/leaflet/leaflet.js" defer></script>
   </head>
   <body>
     <header id="site-header"></header>
@@ -15,9 +17,13 @@
       <aside class="admin-sidebar" aria-label="Admin menyusu">
         <a href="/admin/dashboard.html">İcmal</a>
         <a href="/admin/places.html" aria-current="page">Yerlər</a>
+        <a href="/admin/tours.html">Tur paketləri</a>
+        <a href="/admin/categories.html">Kateqoriyalar</a>
         <a href="/admin/users.html">İstifadəçilər</a>
         <a href="/admin/bookings.html">Rezervasiyalar</a>
         <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/admin/messages.html">Mesajlar</a>
+        <a href="/admin/faqs.html">FAQ</a>
         <a href="/pages/places.html">İctimai sayt</a>
       </aside>
 
@@ -25,17 +31,41 @@
         <div class="section-head" style="margin-bottom: 0">
           <div>
             <span class="eyebrow">İdarəetmə</span>
-            <h1>Yerlər</h1>
+            <h1 id="pages-title">Yerlər</h1>
           </div>
-          <button id="add-place" class="btn btn-primary" type="button">Yeni yer</button>
+          <div class="row">
+            <button id="trash-toggle" class="btn btn-ghost" type="button">Zibil qutusu</button>
+            <button id="add-place" class="btn btn-primary" type="button">Yeni yer</button>
+          </div>
         </div>
 
         <div id="admin-alert" hidden></div>
+
+        <div id="bulk-bar" class="bulk-bar" hidden>
+          <strong id="selected-count" class="muted">0 seçildi</strong>
+          <div class="row">
+            <button class="btn btn-ghost btn-sm bulk-action" data-action="publish" type="button">Dərc et</button>
+            <button class="btn btn-ghost btn-sm bulk-action" data-action="archive" type="button">Arxivləşdir</button>
+            <button class="btn btn-ghost btn-sm bulk-action" data-action="draft" type="button">Qaralama</button>
+            <button class="btn btn-ghost btn-sm bulk-action" data-action="feature" type="button">Önə çıxar</button>
+            <button class="btn btn-ghost btn-sm bulk-action" data-action="unfeature" type="button">Önə çıxarma</button>
+            <select id="bulk-category" class="select select-sm" aria-label="Yeni kateqoriya"></select>
+            <button id="bulk-category-apply" class="btn btn-ghost btn-sm" type="button">Kateqoriyanı dəyiş</button>
+            <button class="btn btn-danger btn-sm bulk-action" data-action="delete" type="button">Sil</button>
+            <button class="btn btn-primary btn-sm bulk-action" data-action="restore" type="button" hidden>Bərpa et</button>
+          </div>
+        </div>
 
         <div class="panel">
           <div class="panel-head">
             <form id="search-form" class="row" style="flex: 1">
               <input id="search-input" class="input" type="search" placeholder="Axtarış (ad, region, kateqoriya)" />
+              <select id="status-filter" class="select" aria-label="Status filtri">
+                <option value="">Bütün statuslar</option>
+                <option value="draft">Qaralama</option>
+                <option value="published">Dərc olunub</option>
+                <option value="archived">Arxiv</option>
+              </select>
               <button class="btn btn-ghost btn-sm" type="submit">Axtar</button>
             </form>
             <span id="places-count" class="muted"></span>
@@ -44,11 +74,15 @@
             <table>
               <thead>
                 <tr>
+                  <th scope="col">
+                    <input id="select-all" type="checkbox" aria-label="Hamısını seç" />
+                  </th>
                   <th>Ad</th>
                   <th>Region</th>
                   <th>Kateqoriya</th>
                   <th>Qiymət</th>
                   <th>Status</th>
+                  <th>Son dəyişiklik</th>
                   <th>Əməliyyat</th>
                 </tr>
               </thead>
@@ -62,7 +96,7 @@
 
     <!-- Modal -->
     <div id="modal-backdrop" class="modal-backdrop" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head">
           <h2 id="modal-title">Yeni yer</h2>
           <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
@@ -74,49 +108,74 @@
               <input id="p-title" class="input" name="title" required minlength="2" maxlength="160" />
             </div>
             <div class="field">
-              <label for="p-region">Region</label>
-              <input id="p-region" class="input" name="region" required minlength="2" maxlength="100" />
+              <label for="p-slug">Slug (link)</label>
+              <input id="p-slug" class="input" name="slug" maxlength="180" placeholder="avtomatik yaradılır" />
+              <p class="muted" style="font-size: 0.78rem">Boş buraxılsa addan yaradılır. Dəyişəndə köhnə link 301 ilə yönləndirilir.</p>
             </div>
           </div>
           <div class="form-row">
             <div class="field">
+              <label for="p-region">Region</label>
+              <select id="p-region" class="select" name="region" required></select>
+            </div>
+            <div class="field">
               <label for="p-category">Kateqoriya</label>
               <select id="p-category" class="select" name="category" required></select>
             </div>
+          </div>
+          <div class="form-row">
             <div class="field">
               <label for="p-price">Bilet qiyməti</label>
               <input id="p-price" class="input" name="ticketPrice" type="number" min="0" step="0.01" />
+            </div>
+            <div class="field">
+              <label for="p-address">Ünvan</label>
+              <input id="p-address" class="input" name="address" maxlength="300" />
             </div>
           </div>
           <div class="field full">
             <label for="p-description">Təsvir</label>
             <textarea id="p-description" class="textarea" name="description" required minlength="10" maxlength="5000"></textarea>
           </div>
+          <div class="field full">
+            <label>Koordinat (xəritəyə klikləyin)</label>
+            <div class="form-row">
+              <div class="field">
+                <label for="p-lat">Enlik (lat)</label>
+                <input id="p-lat" class="input" name="lat" type="number" step="any" min="-90" max="90" />
+              </div>
+              <div class="field">
+                <label for="p-lng">Uzunluq (lng)</label>
+                <input id="p-lng" class="input" name="lng" type="number" step="any" min="-180" max="180" />
+              </div>
+            </div>
+            <div id="place-map-picker" class="place-map picker-map" role="application" aria-label="Xəritədən koordinat seçin"></div>
+          </div>
           <div class="form-row">
             <div class="field">
-              <label for="p-address">Ünvan</label>
-              <input id="p-address" class="input" name="address" />
+              <label for="p-status">Status</label>
+              <select id="p-status" class="select" name="status">
+                <option value="draft">Qaralama</option>
+                <option value="published">Dərc olunub</option>
+                <option value="archived">Arxiv</option>
+              </select>
+              <label style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem">
+                <input id="p-featured" type="checkbox" name="isFeatured" />
+                <span>Önə çıxar</span>
+              </label>
             </div>
             <div class="field">
-              <label for="p-lat">Enlik (lat)</label>
-              <input id="p-lat" class="input" name="lat" type="number" step="any" />
+              <label>Şəkillər <span id="image-count" class="muted"></span></label>
+              <p class="muted" style="font-size: 0.8rem">Sürüşdürərək sıralayın, ★ ilə əsas şəkli seçin. Maksimum 8.</p>
+              <div id="image-manager" class="image-manager"></div>
+              <p id="image-empty" class="muted" hidden>Hələ şəkil yoxdur.</p>
+              <p id="image-hint" class="muted" style="font-size: 0.8rem" hidden>
+                Yeni şəkillər yadda saxladıqdan sonra silinə, sıralana və əsas seçilə bilər.
+              </p>
+              <label for="p-images" style="margin-top: 0.5rem">Yeni şəkillər əlavə et</label>
+              <input id="p-images" class="input" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              <div id="new-image-preview" class="gallery" style="margin-top: 0.5rem"></div>
             </div>
-          </div>
-          <div class="field">
-            <label for="p-lng">Uzunluq (lng)</label>
-            <input id="p-lng" class="input" name="lng" type="number" step="any" />
-          </div>
-          <div class="field">
-            <label for="p-active">Status</label>
-            <select id="p-active" class="select" name="isActive">
-              <option value="true">Aktiv</option>
-              <option value="false">Deaktiv</option>
-            </select>
-          </div>
-          <div class="field full">
-            <label for="p-images">Şəkillər (max 5, 3MB)</label>
-            <input id="p-images" class="input" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-            <div id="image-preview" class="gallery" style="margin-top: 0.5rem"></div>
           </div>
           <p id="modal-error" class="form-error" hidden></p>
           <div class="row" style="justify-content: flex-end">

@@ -2,8 +2,13 @@ const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 const { ok, fail } = require("../utils/response");
+const { sendVerificationEmail } = require("./passwordController");
 
 const SALT_ROUNDS = 12;
+
+function emailVerificationRequired() {
+  return process.env.REQUIRE_EMAIL_VERIFICATION === "true";
+}
 
 function regenerateSession(req) {
   return new Promise((resolve, reject) => {
@@ -43,7 +48,12 @@ const register = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({ name, email, passwordHash });
+  const needsVerification = emailVerificationRequired();
+  const user = await User.create({ name, email, passwordHash, isEmailVerified: !needsVerification });
+
+  if (needsVerification) {
+    await sendVerificationEmail(req, user);
+  }
 
   await regenerateSession(req);
   applySession(req, user);

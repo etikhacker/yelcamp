@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>FAQ — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/tours.html">Tur paketləri</a>
+        <a href="/admin/categories.html">Kateqoriyalar</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/admin/messages.html">Mesajlar</a>
+        <a href="/admin/faqs.html" aria-current="page">FAQ</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">Məzmun</span>
+            <h1>Tez-tez verilən suallar</h1>
+          </div>
+          <button id="add-faq" class="btn btn-primary" type="button">Yeni sual</button>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Suallar</h2>
+            <span id="faqs-count" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sıra</th>
+                  <th>Sual</th>
+                  <th>Cavab</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="faqs-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title">Yeni sual</h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
+        </div>
+        <form id="faq-form" class="admin-form" novalidate>
+          <div class="field full">
+            <label for="f-question">Sual</label>
+            <input id="f-question" class="input" name="question" required minlength="4" maxlength="200" />
+          </div>
+          <div class="field full">
+            <label for="f-answer">Cavab</label>
+            <textarea id="f-answer" class="textarea" name="answer" rows="6" required minlength="4" maxlength="2000"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="f-order">Sıra</label>
+              <input id="f-order" class="input" name="order" type="number" min="0" step="1" />
+            </div>
+            <div class="field">
+              <label for="f-active">Status</label>
+              <select id="f-active" class="select" name="isActive">
+                <option value="true">Aktiv</option>
+                <option value="false">Deaktiv</option>
+              </select>
+            </div>
+          </div>
+          <p id="modal-error" class="form-error" hidden></p>
+          <div class="row" style="justify-content: flex-end">
+            <button id="modal-cancel" class="btn btn-ghost" type="button">Ləğv et</button>
+            <button class="btn btn-primary" type="submit">Yadda saxla</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-faqs.js"></script>
+  </body>
+</html>

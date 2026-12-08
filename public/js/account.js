@@ -1,6 +1,17 @@
 import { api } from "./api.js";
 import { clearAuthCache, requireLogin } from "./auth.js";
-import { el, emptyState, formatDate, formatPrice, showLoader, showToast } from "./ui.js";
+import {
+  el,
+  emptyState,
+  formatDate,
+  formatPrice,
+  handleImageError,
+  imageAlt,
+  imageUrl,
+  showLoader,
+  showToast,
+  taxonomyName,
+} from "./ui.js";
 
 const STATUS_LABELS = {
   pending: "Gözləyir",
@@ -266,19 +277,23 @@ document.getElementById("delete-account").addEventListener("click", async () => 
 
 function favoriteCard(favorite) {
   const place = favorite.place;
-  const image = place.images && place.images[0] ? place.images[0].url : null;
+  const image = place.images && place.images[0] ? place.images[0] : null;
   const href = `/pages/place.html?slug=${encodeURIComponent(place.slug)}`;
+  const regionName = taxonomyName(place.region);
 
   const card = el("article", { class: "card" }, [
     el("a", { href, "aria-label": place.title }, [
       el("div", { class: "card-media" }, [
-        image
-          ? el("img", { src: image, alt: place.title, loading: "lazy" })
-          : el("div", { class: "empty", text: "Şəkil yoxdur" }),
+        el("img", {
+          src: imageUrl(image),
+          alt: imageAlt(image, place.title),
+          loading: "lazy",
+          onerror: handleImageError,
+        }),
       ]),
     ]),
     el("div", { class: "card-body" }, [
-      el("span", { class: "muted", text: place.region }),
+      regionName ? el("span", { class: "muted", text: regionName }) : null,
       el("h3", { class: "card-title" }, [el("a", { href, text: place.title })]),
     ]),
     el("div", { class: "card-footer" }, [
@@ -330,9 +345,17 @@ async function loadFavorites() {
 
 function bookingCard(booking) {
   const place = booking.place;
-  const href = place ? `/pages/place.html?slug=${encodeURIComponent(place.slug)}` : null;
+  const tour = booking.tour;
+  const target = place || tour;
+  const href = place
+    ? `/pages/place.html?slug=${encodeURIComponent(place.slug)}`
+    : tour
+      ? `/pages/tour.html?slug=${encodeURIComponent(tour.slug)}`
+      : null;
 
-  const title = place ? el("a", { href, text: place.title }) : el("span", { text: "Yer silinib" });
+  const title = target
+    ? el("a", { href, text: target.title })
+    : el("span", { text: "Rezervasiya mövcud deyil" });
 
   const card = el("article", { class: "review" }, [
     el("div", { class: "review-head" }, [
@@ -374,7 +397,7 @@ function bookingCard(booking) {
     cancelButton.addEventListener("click", async () => {
       const confirmed = await confirmDialog({
         title: "Rezervasiya ləğv edilsin?",
-        message: `${place ? place.title : "Rezervasiya"} — ${formatDate(booking.visitDate)}. Ləğv etmək istədiyinizə əminsiniz?`,
+        message: `${target ? target.title : "Rezervasiya"} — ${formatDate(booking.visitDate)}. Ləğv etmək istədiyinizə əminsiniz?`,
         confirmText: "Ləğv et",
       });
       if (!confirmed) {

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f6f4a" />
+    <title>Mesajlar — Admin — YellCamp</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <header id="site-header"></header>
+
+    <main class="container admin-layout">
+      <aside class="admin-sidebar" aria-label="Admin menyusu">
+        <a href="/admin/dashboard.html">İcmal</a>
+        <a href="/admin/places.html">Yerlər</a>
+        <a href="/admin/tours.html">Tur paketləri</a>
+        <a href="/admin/categories.html">Kateqoriyalar</a>
+        <a href="/admin/users.html">İstifadəçilər</a>
+        <a href="/admin/bookings.html">Rezervasiyalar</a>
+        <a href="/admin/reviews.html">Rəylər</a>
+        <a href="/admin/messages.html" aria-current="page">Mesajlar</a>
+        <a href="/admin/faqs.html">FAQ</a>
+        <a href="/pages/places.html">İctimai sayt</a>
+      </aside>
+
+      <div class="admin-main">
+        <div class="section-head" style="margin-bottom: 0">
+          <div>
+            <span class="eyebrow">İdarəetmə</span>
+            <h1>Mesajlar</h1>
+          </div>
+          <span id="messages-count" class="muted"></span>
+        </div>
+
+        <div id="admin-alert" hidden></div>
+
+        <div class="tabs" role="tablist" aria-label="Mesaj filtri">
+          <button id="tab-all" class="tab is-active" role="tab" aria-selected="true" type="button">Hamısı</button>
+          <button id="tab-unread" class="tab" role="tab" aria-selected="false" type="button">Oxunmamış</button>
+          <button id="tab-read" class="tab" role="tab" aria-selected="false" type="button">Oxunmuş</button>
+          <button id="tab-replied" class="tab" role="tab" aria-selected="false" type="button">Cavab verildi</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <form id="search-form" class="row" style="flex: 1">
+              <input id="search-input" class="input" type="search" placeholder="Axtarış (ad, e-poçt, mövzu, mesaj)" />
+              <button class="btn btn-ghost btn-sm" type="submit">Axtar</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Göndərən</th>
+                  <th>Mövzu</th>
+                  <th>Mesaj</th>
+                  <th>Tarix</th>
+                  <th>Status</th>
+                  <th>Əməliyyat</th>
+                </tr>
+              </thead>
+              <tbody id="messages-table"></tbody>
+            </table>
+          </div>
+          <nav id="pagination" class="pagination"></nav>
+        </div>
+      </div>
+    </main>
+
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="message-title">
+        <div class="modal-head">
+          <h2 id="message-title">Mesaj</h2>
+          <button id="modal-close" class="modal-close" type="button" aria-label="Bağla">×</button>
+        </div>
+        <div class="admin-form">
+          <div class="message-meta">
+            <p><span class="muted">Göndərən:</span> <strong id="message-sender"></strong></p>
+            <p><span class="muted">E-poçt:</span> <a id="message-email" href="#"></a></p>
+            <p><span class="muted">Tarix:</span> <span id="message-date"></span></p>
+          </div>
+          <div class="field full">
+            <label for="message-body">Mesaj</label>
+            <div id="message-body" class="message-body"></div>
+          </div>
+          <p id="modal-error" class="form-error" hidden></p>
+          <div class="row" style="justify-content: flex-end">
+            <button id="modal-cancel" class="btn btn-ghost" type="button">Bağla</button>
+            <a id="message-reply" class="btn btn-ghost" href="#">E-poçt ilə cavab ver</a>
+            <button id="modal-replied" class="btn btn-primary" type="button">Cavab verildi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer id="site-footer"></footer>
+
+    <script type="module" src="/js/navbar.js"></script>
+    <script type="module" src="/js/admin-messages.js"></script>
+  </body>
+</html>

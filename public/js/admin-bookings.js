@@ -76,7 +76,7 @@ async function load() {
 
       tableBody.appendChild(el("tr", {}, [
         el("td", { text: b.user ? b.user.name : "—" }),
-        el("td", { text: b.place ? b.place.title : "—" }),
+        el("td", { text: b.place ? b.place.title : b.tour ? `Tur: ${b.tour.title}` : "—" }),
         el("td", { text: formatDate(b.visitDate) }),
         el("td", { text: String(b.peopleCount) }),
         el("td", { text: formatPrice(b.totalPrice) }),

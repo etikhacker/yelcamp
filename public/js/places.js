@@ -1,30 +1,28 @@
 import { api } from "./api.js";
-import { el, emptyState, formatPrice, showLoader, showToast } from "./ui.js";
-
-const CATEGORIES = [
-  ["təbiət", "Təbiət"],
-  ["tarix", "Tarix"],
-  ["dini", "Dini"],
-  ["şəhər", "Şəhər"],
-  ["istirahət", "İstirahət"],
-];
+import {
+  el,
+  emptyState,
+  formatPrice,
+  handleImageError,
+  imageAlt,
+  imageUrl,
+  showLoader,
+  showToast,
+} from "./ui.js";
 
 const form = document.getElementById("filters");
 const grid = document.getElementById("places-grid");
 const meta = document.getElementById("resultsMeta");
 const pagination = document.getElementById("pagination");
 const categorySelect = document.getElementById("categorySelect");
+const regionSelect = document.getElementById("regionSelect");
 
 const params = new URLSearchParams(window.location.search);
 let currentPage = Number(params.get("page")) || 1;
 
-for (const [value, label] of CATEGORIES) {
-  categorySelect.appendChild(el("option", { value, text: label }));
-}
-
 const fields = {
   q: document.getElementById("searchInput"),
-  region: document.getElementById("regionInput"),
+  region: regionSelect,
   category: categorySelect,
   sort: document.getElementById("sortSelect"),
 };
@@ -35,23 +33,55 @@ for (const key of Object.keys(fields)) {
   }
 }
 
+async function loadTaxonomy() {
+  try {
+    const [categories, regions] = await Promise.all([
+      api.get("/categories"),
+      api.get("/regions"),
+    ]);
+
+    categories.items.forEach((item) => {
+      categorySelect.appendChild(el("option", { value: item.slug, text: item.name }));
+    });
+    regions.items.forEach((item) => {
+      regionSelect.appendChild(el("option", { value: item.slug, text: item.name }));
+    });
+
+    // Re-apply the URL selection now that the options exist.
+    if (params.get("category")) {
+      categorySelect.value = params.get("category");
+    }
+    if (params.get("region")) {
+      regionSelect.value = params.get("region");
+    }
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
 function placeCard(place) {
-  const image = place.images && place.images[0] ? place.images[0].url : null;
+  const image = place.images && place.images[0] ? place.images[0] : null;
   const href = `/pages/place.html?slug=${encodeURIComponent(place.slug)}`;
+  const categoryName = place.category && place.category.name ? place.category.name : "";
+  const regionName = place.region && place.region.name ? place.region.name : "";
+  const metaItems = [
+    categoryName ? el("span", { class: "badge", text: categoryName }) : null,
+    regionName ? el("span", { text: regionName }) : null,
+  ].filter(Boolean);
 
   return el("article", { class: "card" }, [
     el("a", { href, "aria-label": place.title }, [
       el("div", { class: "card-media" }, [
-        image
-          ? el("img", { src: image, alt: place.title, loading: "lazy" })
-          : el("div", { class: "empty", text: "Şəkil yoxdur" }),
+        el("img", {
+          src: imageUrl(image),
+          alt: imageAlt(image, place.title),
+          loading: "lazy",
+          onerror: handleImageError,
+        }),
       ]),
     ]),
     el("div", { class: "card-body" }, [
-      el("div", { class: "card-meta" }, [
-        el("span", { class: "badge", text: (CATEGORIES.find(([value]) => value === place.category) || [])[1] || place.category }),
-        el("span", { text: place.region }),
-      ]),
+      metaItems.length ? el("div", { class: "card-meta" }, metaItems) : null,
       el("h3", { class: "card-title" }, [el("a", { href, text: place.title })]),
       el("p", { class: "card-description", text: place.description }),
     ]),
@@ -155,7 +185,11 @@ form.addEventListener("submit", (event) => {
 });
 
 fields.q.addEventListener("input", debouncedSearch);
-fields.region.addEventListener("input", debouncedSearch);
+
+fields.region.addEventListener("change", () => {
+  currentPage = 1;
+  load();
+});
 
 fields.category.addEventListener("change", () => {
   currentPage = 1;
@@ -167,4 +201,7 @@ fields.sort.addEventListener("change", () => {
   load();
 });
 
-load();
+(async function init() {
+  await loadTaxonomy();
+  await load();
+})();
